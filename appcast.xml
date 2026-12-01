@@ -3,6 +3,25 @@
     <channel>
         <title>ShotZ</title>
         <item>
+            <title>0.1.3</title>
+            <pubDate>Tue, 01 Dec 2026 09:48:02 -0500</pubDate>
+            <link>https://github.com/hoomanaskari/ShotZ</link>
+            <sparkle:version>4</sparkle:version>
+            <sparkle:shortVersionString>0.1.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[# ShotZ 0.1.3
+
+- Floating screenshot previews can now follow your pointer between monitors. Choose **Settings → Quick Access → Placement → Display → Active display** to turn it on. Active display is the default for anyone who hasn’t already chosen a display setting.
+- Drag a screenshot from anywhere on its preview, including the Copy, Save, Close, Annotate, and Quick Look buttons. A click still runs the button’s usual action.
+]]></description>
+            <enclosure url="https://github.com/hoomanaskari/ShotZ/releases/download/v0.1.3/ShotZ-0.1.3.zip" length="5628020" type="application/octet-stream" sparkle:edSignature="qvkuZ7iomSm97DtRoJWbiKq3hsz2ji6rOxVGmpfUYyWksSH1EPnxqnHESKo4xodNAnqxoaYvwSp9TcT61vIHAQ=="/>
+            <sparkle:deltas>
+                <enclosure url="https://github.com/hoomanaskari/ShotZ/releases/download/v0.1.3/ShotZ4-3.delta" sparkle:deltaFrom="3" length="433842" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976432" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="liruHZXuuQAYAw0E8n6JffJNaulGHMo7NY/ovmoBhgB5ZblMjxkC6mpCgZQCJvToBNKHi9b2Ch7C57KW3/SQBA=="/>
+                <enclosure url="https://github.com/hoomanaskari/ShotZ/releases/download/v0.1.3/ShotZ4-2.delta" sparkle:deltaFrom="2" length="653762" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976432" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="cR0QZTvFlzKPKaaeoCL9XnhDFjjBDkPJNjZsWYpXaf9DnQ1sQ4+cFFCrQXDEY5U/0AqqJK+0WS0vHQktGMTcDQ=="/>
+                <enclosure url="https://github.com/hoomanaskari/ShotZ/releases/download/v0.1.3/ShotZ4-1.delta" sparkle:deltaFrom="1" length="1934590" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976432" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="3cNXDiz/jGLD9P5tRPN/i3r+s1bbRye1EZOPQOjCcJ4HdCWxwZr06VVfaBU3CR0jjkGEwYRlA248YkPhMAxAAg=="/>
+            </sparkle:deltas>
+        </item>
+        <item>
             <title>0.1.2</title>
             <pubDate>Thu, 26 Nov 2026 19:27:57 -0500</pubDate>
             <link>https://github.com/hoomanaskari/ShotZ</link>
