@@ -33,6 +33,8 @@ import ShotzCore
     var dragFiles: [UUID: URL] = [:]
     private var selfTest: StackSelfTest?
     private var observers: [NSObjectProtocol] = []
+    private var activeDisplay: CGDirectDisplayID?
+    private var displayTracking: AnyCancellable?
     private var settingsSink: AnyCancellable?
     private var debugSnapshot: StackDebugSnapshot?
 
@@ -80,6 +82,7 @@ import ShotzCore
         let card = CardView(source: CardSource(capture: capture, imageURL: imageURL), size: applied.size)
         card.delegate = self
         cards[capture.id] = card
+        updateDisplayTracking()
         let evicted = model.insert(capture.id, limit: StackLayout.maxVisible) { self.group(of: $0) }
 
         let display = group(of: capture.id)
@@ -123,7 +126,7 @@ import ShotzCore
         let captured = cards[id]?.capture.displayID ?? CGMainDisplayID()
         return DisplayChoice.resolve(
             captured: captured, setting: applied.display,
-            available: NSScreen.screens.compactMap(\.displayID), main: CGMainDisplayID()
+            available: NSScreen.screens.compactMap(\.displayID), main: CGMainDisplayID(), active: activeDisplay
         )
     }
 
@@ -231,7 +234,10 @@ import ShotzCore
             CardAnimator.slideOut(card, to: target) { [weak self] in self?.discard(card, animation: .none) }
         }
         layoutAll(animated: true)
-        if cards.isEmpty { focus.handle(.lastCardClosed) }
+        if cards.isEmpty {
+            updateDisplayTracking()
+            focus.handle(.lastCardClosed)
+        }
     }
 
     /// Drops the view immediately.
@@ -312,6 +318,29 @@ import ShotzCore
         }
     }
 
+    private func pointerDisplay() -> CGDirectDisplayID? {
+        let point = NSEvent.mouseLocation
+        return NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) }?.displayID
+    }
+
+    private func updateDisplayTracking() {
+        guard applied.display == .active, !cards.isEmpty else {
+            displayTracking = nil
+            activeDisplay = nil
+            return
+        }
+        guard displayTracking == nil else { return }
+        activeDisplay = pointerDisplay()
+        displayTracking = Timer.publish(every: 0.15, tolerance: 0.03, on: .main, in: .common)
+            .autoconnect().sink { [weak self] _ in
+                guard let self, NSEvent.pressedMouseButtons == 0,
+                      !self.cards.values.contains(where: { $0.isDragging }),
+                      let display = self.pointerDisplay(), display != self.activeDisplay else { return }
+                self.activeDisplay = display
+                self.layoutAll(animated: false)
+            }
+    }
+
     private func screensChanged() {
         log.info("Screens or Space changed; re-laying out \(self.model.count) cards")
         layoutAll(animated: false)
@@ -332,6 +361,7 @@ import ShotzCore
         guard now != applied else { return }
         let old = applied
         applied = now
+        updateDisplayTracking()
         if now.size != old.size { rebuildCards() }
         if now.autoClose != old.autoClose {
             for card in cards.values { startAutoClose(for: card) }

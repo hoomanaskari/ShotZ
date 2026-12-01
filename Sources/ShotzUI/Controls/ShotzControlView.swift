@@ -14,6 +14,9 @@ open class ShotzControlView: NSControl {
     /// Called when the control is activated (click, Space, Return), after `isSelected` updates.
     public var onAction: ((ShotzControlView) -> Void)?
 
+    /// Lets a containing view take over a tracked press for a drag.
+    public var handleMouseDrag: ((_ start: NSPoint, _ event: NSEvent) -> Bool)?
+
     var isHovered = false { didSet { if isHovered != oldValue { needsDisplay = true } } }
     var isPressed = false { didSet { if isPressed != oldValue { needsDisplay = true } } }
     private var trackingArea: NSTrackingArea?
@@ -170,6 +173,7 @@ open class ShotzControlView: NSControl {
                 if bounds.contains(p) { activate(at: p) }
                 return
             }
+            if handleMouseDrag?(event.locationInWindow, next) == true { return }
             isPressed = bounds.contains(p)
             mouseDraggedTo(p)
         }

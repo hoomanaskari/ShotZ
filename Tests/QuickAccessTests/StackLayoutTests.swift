@@ -106,6 +106,8 @@ struct StackModelTests {
 
 struct DisplayChoiceTests {
     @Test func resolves() {
+        #expect(DisplayChoice.resolve(captured: 1, setting: .active, available: [1, 7], main: 1, active: 7) == 7)
+        #expect(DisplayChoice.resolve(captured: 7, setting: .active, available: [1], main: 1, active: 7) == 1)
         #expect(DisplayChoice.resolve(captured: 7, setting: .whereCaptured, available: [1, 7], main: 1) == 7)
         #expect(DisplayChoice.resolve(captured: 7, setting: .main, available: [1, 7], main: 1) == 1)
         // Disconnected display: the stack moves to the main one.

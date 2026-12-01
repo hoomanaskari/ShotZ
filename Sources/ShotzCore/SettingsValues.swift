@@ -4,7 +4,7 @@ import CoreGraphics
 public enum StackSide: String, Codable, Sendable, CaseIterable { case left, right }
 
 /// Which display the stack appears on (SPEC §4.1).
-public enum StackDisplay: String, Codable, Sendable, CaseIterable { case whereCaptured, main }
+public enum StackDisplay: String, Codable, Sendable, CaseIterable { case active, whereCaptured, main }
 
 /// Quick-access card size (SPEC §4.2). Cards are 16:10.
 public enum CardSize: String, Codable, Sendable, CaseIterable {

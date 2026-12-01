@@ -7,8 +7,10 @@ enum DisplayChoice {
     ///   - captured: display the capture came from.
     ///   - available: connected displays.
     ///   - main: the primary display (menu bar).
-    static func resolve(captured: CGDirectDisplayID, setting: StackDisplay, available: [CGDirectDisplayID], main: CGDirectDisplayID) -> CGDirectDisplayID {
+    static func resolve(captured: CGDirectDisplayID, setting: StackDisplay, available: [CGDirectDisplayID], main: CGDirectDisplayID, active: CGDirectDisplayID? = nil) -> CGDirectDisplayID {
         switch setting {
+        case .active:
+            return active.flatMap { available.contains($0) ? $0 : nil } ?? main
         case .main:
             return main
         case .whereCaptured:

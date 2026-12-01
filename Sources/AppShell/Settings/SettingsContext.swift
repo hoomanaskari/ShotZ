@@ -75,6 +75,7 @@ extension StackSide {
 extension StackDisplay {
     var title: String {
         switch self {
+        case .active: String(localized: "Active display")
         case .whereCaptured: String(localized: "Where captured")
         case .main: String(localized: "Main display")
         }

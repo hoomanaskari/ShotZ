@@ -109,7 +109,7 @@ import Foundation
         set { set(newValue.rawValue, SettingsKey.quickAccessSide) }
     }
     public var quickAccessDisplay: StackDisplay {
-        get { enumValue(SettingsKey.quickAccessDisplay, default: .whereCaptured) }
+        get { enumValue(SettingsKey.quickAccessDisplay, default: .active) }
         set { set(newValue.rawValue, SettingsKey.quickAccessDisplay) }
     }
     public var quickAccessSize: CardSize {

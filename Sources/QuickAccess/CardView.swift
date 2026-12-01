@@ -42,6 +42,11 @@ import ShotzCore
             guard let self else { return }
             self.delegate?.card(self, perform: action)
         }
+        for (_, button) in o.buttons {
+            button.handleMouseDrag = { [weak self] start, event in
+                self?.dragIfNeeded(from: start, with: event) ?? false
+            }
+        }
         o.frame = clip.bounds
         clip.addSubview(o)
         o.apply(CardStyle.palette(for: effectiveAppearance))
@@ -232,23 +237,27 @@ import ShotzCore
     }
 
     override func mouseDown(with event: NSEvent) {
-        if event.clickCount == 2 {
-            mouseDownPoint = nil
-            delegate?.card(self, perform: .annotate)
-            return
-        }
         mouseDownPoint = event.locationInWindow
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let start = mouseDownPoint, !isDragging else { return }
-        let p = event.locationInWindow
-        guard hypot(p.x - start.x, p.y - start.y) >= 3 else { return }
-        mouseDownPoint = nil
-        beginDrag(with: event)
+        guard let start = mouseDownPoint else { return }
+        if dragIfNeeded(from: start, with: event) { mouseDownPoint = nil }
     }
 
-    override func mouseUp(with event: NSEvent) { mouseDownPoint = nil }
+    private func dragIfNeeded(from start: NSPoint, with event: NSEvent) -> Bool {
+        guard !isDragging, !isExiting else { return false }
+        let p = event.locationInWindow
+        guard hypot(p.x - start.x, p.y - start.y) >= 3 else { return false }
+        beginDrag(with: event)
+        return true
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard mouseDownPoint != nil else { return }
+        mouseDownPoint = nil
+        if event.clickCount == 2 { delegate?.card(self, perform: .annotate) }
+    }
 
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = NSMenu()

@@ -28,7 +28,7 @@ struct SettingsStoreTests {
         #expect(s.hotkey(for: .captureWindow) == nil)
         #expect(s.hotkey(for: .restoreLastClosed) == nil)
         #expect(s.quickAccessSide == .left)
-        #expect(s.quickAccessDisplay == .whereCaptured)
+        #expect(s.quickAccessDisplay == .active)
         #expect(s.quickAccessSize == .large)
         #expect(s.quickAccessAutoCloseSeconds == 0)
         #expect(s.quickAccessRemoveAfterDrag)
