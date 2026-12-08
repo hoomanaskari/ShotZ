@@ -10,10 +10,10 @@ import ShotzCore
 @MainActor public final class EditorCoordinator: AnnotationEditing {
     private enum Key: Hashable {
         case capture(CaptureResult.ID)
-        case file(URL)
+        case file(UUID)
     }
 
-    private let settings: SettingsStore
+    let settings: SettingsStore
     private let exporter: ExportService
     /// Where each capture's editable document lives (`HistoryStore.documentURL(for:)`).
     private let documentURL: (CaptureResult.ID) -> URL
@@ -79,8 +79,12 @@ import ShotzCore
     }
 
     public func openEditor(imageAt url: URL) {
-        let key = Key.file(url.standardizedFileURL)
-        if bringToFront(key) { return }
+        openImage(at: url, isExternalFile: true)
+    }
+
+    private func openImage(at url: URL, isExternalFile: Bool) {
+        if let existing = fileKey(for: url), bringToFront(existing) { return }
+        let key = Key.file(UUID())
         guard let info = Self.imageInfo(url) else {
             log.error("Cannot open image \(url.lastPathComponent, privacy: .private)")
             NSSound.beep()
@@ -92,7 +96,7 @@ import ShotzCore
         if let debugDocument, let saved = try? AnnotationDocument.load(from: debugDocument) { // absent on first run
             document = saved
         }
-        _ = open(document, title: url.deletingPathExtension().lastPathComponent, key: key, documentURL: debugDocument)
+        _ = open(document, title: url.deletingPathExtension().lastPathComponent, key: key, documentURL: debugDocument, isExternalFile: isExternalFile, fileFormat: isExternalFile ? info.writableFormat : nil)
     }
 
     /// ⌘N: the image on the clipboard, in a new editor.
@@ -110,7 +114,7 @@ import ShotzCore
         do {
             try PrivateStorage.makeDirectory(dir)
             try png.write(to: url, options: .atomic)
-            openEditor(imageAt: url)
+            openImage(at: url, isExternalFile: false)
         } catch {
             log.error("Cannot keep clipboard image: \(error.localizedDescription, privacy: .private)")
             NSSound.beep()
@@ -130,7 +134,7 @@ import ShotzCore
     @discardableResult
     private func open(
         _ document: AnnotationDocument, title: String, key: Key, documentURL: URL?, exportRecord: ExportRecord? = nil,
-        capture: CaptureResult? = nil
+        isExternalFile: Bool = false, fileFormat: ImageFormat? = nil, capture: CaptureResult? = nil
     ) -> EditorWindowController? {
         let start = ContinuousClock.now
         let base = BaseImageProvider(url: document.baseImageURL)
@@ -147,7 +151,7 @@ import ShotzCore
             settings: settings, exporter: exporter, library: library, backgroundPresets: backgroundPresets,
             openImage: { [weak self] url in self?.openEditor(imageAt: url) },
             openClipboard: { [weak self] in self?.openFromClipboard() },
-            exportRecord: exportRecord
+            exportRecord: exportRecord, isExternalFile: isExternalFile, fileFormat: fileFormat
         )
         let controller = EditorWindowController(
             store: DocumentStore(document: document), image: image, base: base, title: title, documentURL: documentURL, env: env
@@ -174,13 +178,17 @@ import ShotzCore
     }
 
     /// Pixel size and scale (from DPI) without decoding the image.
-    static func imageInfo(_ url: URL) -> (pixelSize: CGSize, scale: CGFloat)? {
+    static func imageInfo(_ url: URL) -> (pixelSize: CGSize, scale: CGFloat, writableFormat: ImageFormat?)? {
         guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
               let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
               let w = props[kCGImagePropertyPixelWidth] as? Int, let h = props[kCGImagePropertyPixelHeight] as? Int
         else { return nil }
         let dpi = (props[kCGImagePropertyDPIWidth] as? Double) ?? 72
-        return (CGSize(width: w, height: h), max(1, (dpi / 72).rounded()))
+        let type = CGImageSourceGetType(src) as String?
+        let format = CGImageSourceGetCount(src) == 1 ? ImageFormat.allCases.first { $0.utType.identifier == type } : nil
+        let rotated = (5...8).contains(props[kCGImagePropertyOrientation] as? Int ?? 1)
+        let size = rotated ? CGSize(width: h, height: w) : CGSize(width: w, height: h)
+        return (size, max(1, (dpi / 72).rounded()), format)
     }
 
     var openWindowCount: Int { windows.count }
@@ -193,7 +201,14 @@ import ShotzCore
     func isOpen(_ id: CaptureResult.ID) -> Bool { windows[.capture(id)] != nil }
 
     /// The open editor of an image opened from a file, if any.
-    func controller(forFile url: URL) -> EditorWindowController? { windows[.file(url.standardizedFileURL)] }
+    func controller(forFile url: URL) -> EditorWindowController? { fileKey(for: url).flatMap { windows[$0] } }
+
+    private func fileKey(for url: URL) -> Key? {
+        windows.first { key, controller in
+            guard case .file = key else { return false }
+            return controller.window?.representedURL?.standardizedFileURL == url.standardizedFileURL
+        }?.key
+    }
 
     /// The open editor of a capture, if any.
     func controller(for id: CaptureResult.ID) -> EditorWindowController? { windows[.capture(id)] }

@@ -22,6 +22,19 @@ extension EditorWindowController {
         toolbarController.onDone = { [weak self] in self?.window?.performClose(nil) }
         toolbarController.onZoomIn = { [weak self] in self?.zoomStep(1) }
         toolbarController.onZoomOut = { [weak self] in self?.zoomStep(-1) }
+        toolbarController.dragHandle.cardSize = env.settings.quickAccessSize
+        // Hide only after AppKit owns the drag. Keep its source window alive until the receiver finishes.
+        toolbarController.dragHandle.onDragBegan = { [weak self] in self?.window?.orderOut(nil) }
+        toolbarController.dragHandle.onDragEnded = { [weak self] operation in
+            guard let self, let window else { return }
+            if operation.isEmpty {
+                NSApp.activate()
+                window.makeKeyAndOrderFront(nil)
+            } else {
+                self.completedDrag = true
+                window.close()
+            }
+        }
         toolbarController.dragHandle.makeFile = { [weak self] in self?.makeDragFile() }
 
         optionsBar.onCropApply = { [weak self] in (self?.model.tool as? CropTool)?.apply() }

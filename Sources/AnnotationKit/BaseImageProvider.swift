@@ -47,9 +47,21 @@ public final class BaseImageProvider: Sendable {
     /// The full-resolution base image, decoded once.
     public func image() throws -> CGImage {
         if let cached = state.withLock({ $0.image }) { return cached }
-        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let img = CGImageSourceCreateImageAtIndex(src, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
-        else { throw LoadError.unreadable(url) }
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { throw LoadError.unreadable(url) }
+        let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
+        let orientation = props?[kCGImagePropertyOrientation] as? Int ?? 1
+        let decoded: CGImage?
+        if (2...8).contains(orientation) {
+            // Normalize camera orientation before drawing or flattening annotations.
+            decoded = CGImageSourceCreateThumbnailAtIndex(src, 0, [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceShouldCacheImmediately: true,
+            ] as CFDictionary)
+        } else {
+            decoded = CGImageSourceCreateImageAtIndex(src, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
+        }
+        guard let img = decoded else { throw LoadError.unreadable(url) }
         state.withLock { $0.image = img }
         return img
     }

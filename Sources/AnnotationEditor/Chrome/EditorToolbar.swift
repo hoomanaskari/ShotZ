@@ -4,6 +4,7 @@ import AppKit
 /// actions (Copy, Save, drag handle, More) on the right.
 @MainActor final class EditorToolbar: NSObject, NSToolbarDelegate {
     let toolbar = NSToolbar(identifier: "com.pixelforty.shotz.editor")
+    private let forFile: Bool
     private let model: EditorModel
     private let commandMenu: NSMenu
     let dragHandle = DragHandleView(frame: .zero)
@@ -27,7 +28,8 @@ import AppKit
     private static let toolsID = NSToolbarItem.Identifier("tools")
     private static let backgroundID = NSToolbarItem.Identifier("background")
 
-    init(model: EditorModel, commandMenu: NSMenu) {
+    init(model: EditorModel, commandMenu: NSMenu, forFile: Bool) {
+        self.forFile = forFile
         self.model = model
         self.commandMenu = commandMenu
         super.init()
@@ -77,7 +79,7 @@ import AppKit
     func makeActionBar(zoomMenu: NSMenu) -> EditorActionBar {
         if let actionBar { return actionBar }
         let bar = EditorActionBar(
-            controls: controls, drag: dragHandle, zoomMenu: zoomMenu,
+            controls: controls, forFile: forFile, drag: dragHandle, zoomMenu: zoomMenu,
             onZoomOut: { [weak self] in self?.onZoomOut?() },
             onZoomIn: { [weak self] in self?.onZoomIn?() },
             onMore: { [weak self] b in self?.showCommandMenu(from: b) },

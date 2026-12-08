@@ -137,6 +137,27 @@ extension EditorUITests {
         defer { try? FileManager.default.removeItem(at: f.dir) } // best-effort cleanup
         f.coordinator.openEditor(imageAt: f.capture.fileURL)
         #expect(f.coordinator.openWindowCount == 1)
+        let c = try #require(f.coordinator.controller(forFile: f.capture.fileURL))
+        let bar = try #require(c.toolbarController.actionBar)
+        #expect(bar.done == nil)
+        #expect(bar.save.role == .primary)
+        #expect(bar.drag.button.title == "Drag Image")
+        #expect(bar.drag.superview === bar)
+        #expect(c.commandMenu.items.filter { !$0.isHidden && $0.keyEquivalent == "s" }.count == 1)
+        c.store.perform("Add") { $0.objects.append(box) }
+        let original = try Data(contentsOf: f.capture.fileURL)
+        let saved = try await c.exporterOut.save(c.store.document, name: "File")
+        #expect(saved == f.capture.fileURL)
+        let annotated = try Data(contentsOf: f.capture.fileURL)
+        #expect(annotated != original)
+        let copy = f.dir.appending(path: "Copy.jpg")
+        try await c.exporterOut.saveCopy(c.store.document, to: .init(url: copy, format: .jpeg, scale: 0.5))
+        c.store.perform("Crop") { $0.crop = CGRect(x: 0, y: 0, width: 100, height: 80) }
+        #expect(try await c.exporterOut.save(c.store.document, name: "Copy") == copy)
+        #expect(try Data(contentsOf: f.capture.fileURL) == annotated)
+        let output = try #require(CGImageSourceCreateWithURL(copy as CFURL, nil))
+        #expect(CGImageSourceGetType(output) as String? == "public.jpeg")
+        #expect(CGImageSourceCreateImageAtIndex(output, 0, nil)?.width == 50)
         // Close only this test's window: other suites run alongside and own theirs.
         f.coordinator.controller(forFile: f.capture.fileURL)?.window?.close()
         #expect(f.coordinator.openWindowCount == 0)

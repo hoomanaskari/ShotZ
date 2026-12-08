@@ -25,11 +25,27 @@ struct ExportRecord: Sendable {
     /// Capture-backed editors: the export path stored with the history item.
     private let record: ExportRecord?
 
-    init(exporter: ExportService, settings: SettingsStore, base: BaseImageProvider, record: ExportRecord? = nil) {
+    struct FileDestination {
+        let url: URL
+        let format: ImageFormat
+        var quality: Double = 0.9
+        var scale: CGFloat = 1
+
+        func write(_ document: AnnotationDocument, base: BaseImageProvider) throws {
+            let data = try DocumentExport.data(document, base: base, format: format, quality: quality, scale: scale)
+            try data.write(to: url, options: .atomic)
+        }
+    }
+    private let isExternalFile: Bool
+    private(set) var fileDestination: FileDestination?
+
+    init(exporter: ExportService, settings: SettingsStore, base: BaseImageProvider, record: ExportRecord? = nil, isExternalFile: Bool = false, fileFormat: ImageFormat? = nil) {
         self.exporter = exporter
         self.settings = settings
         self.base = base
+        self.isExternalFile = isExternalFile
         self.record = record
+        fileDestination = fileFormat.map { FileDestination(url: base.url, format: $0) }
     }
 
     enum Failure: LocalizedError {
@@ -67,6 +83,10 @@ struct ExportRecord: Sendable {
     /// previous Save. If that file is gone, Save
     /// exports anew through `ExportService` and records the new file.
     func save(_ document: AnnotationDocument, name: String) async throws -> URL? {
+        if let fileDestination {
+            try fileDestination.write(document, base: base)
+            return fileDestination.url
+        }
         // History may not know the capture (pruned, or never added): fall back to this window's last Save.
         let recorded: URL? = if let record { await record.previous(record.captureID) } else { nil }
         let previous = recorded ?? lastExportURL
@@ -97,19 +117,28 @@ struct ExportRecord: Sendable {
     /// Save As…: format, quality and 1×/2× scale.
     func saveAs(_ document: AnnotationDocument, name: String, window: NSWindow) async throws -> URL? {
         let panel = NSSavePanel()
-        let accessory = SaveAsAccessory(format: settings.exportFormat, panel: panel)
+        let format = fileDestination?.format ?? settings.exportFormat
+        let scaleFactor = fileDestination.map { $0.scale * document.scale } ?? 2
+        let accessory = SaveAsAccessory(format: format, panel: panel, scaleFactor: scaleFactor)
         panel.accessoryView = accessory.view
-        panel.directoryURL = settings.exportFolder
-        panel.nameFieldStringValue = FileNaming.sanitize(name) + "." + settings.exportFormat.fileExtension
-        panel.allowedContentTypes = [settings.exportFormat.utType]
+        let currentURL = fileDestination?.url ?? (isExternalFile ? base.url : nil)
+        panel.directoryURL = currentURL?.deletingLastPathComponent() ?? settings.exportFolder
+        panel.nameFieldStringValue = fileDestination?.url.lastPathComponent ?? (FileNaming.sanitize(name) + "." + format.fileExtension)
+        panel.allowedContentTypes = [format.utType]
         panel.canCreateDirectories = true
         let response = await panel.beginSheetModal(for: window)
         guard response == .OK, let url = panel.url else { return nil }
         // 1× = one pixel per point; 2× = two (the native size of Retina captures).
         let outputScale = CGFloat(accessory.scaleFactor) / max(document.scale, 0.0001)
-        try DocumentExport.write(document, base: base, to: url, format: accessory.format, quality: accessory.quality, scale: outputScale)
-        await remember(url)
+        let destination = FileDestination(url: url, format: accessory.format, quality: accessory.quality, scale: outputScale)
+        try await saveCopy(document, to: destination)
         return url
+    }
+
+    func saveCopy(_ document: AnnotationDocument, to destination: FileDestination) async throws {
+        try destination.write(document, base: base)
+        if isExternalFile { fileDestination = destination }
+        await remember(destination.url)
     }
 
     /// A file for drag-out with the export name and format.

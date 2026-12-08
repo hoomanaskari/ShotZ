@@ -9,7 +9,7 @@ import ShotzUI
 /// - `.thumbnail`: a preview of the result in a ShotzTileButton. It reads as "this is the
 ///   image: take it" without needing the tooltip; hover shows the tile's ring.
 /// - `.icon`: the drag-hand icon in a quiet ShotzButton.
-/// Both say "Drag to another app" in the tooltip and show the open-hand cursor.
+/// Both say "Drag the edited image to a folder or app" in the tooltip and show the open-hand cursor.
 @MainActor final class DragHandleView: NSView, NSDraggingSource {
     enum Style: String { case thumbnail, icon }
     nonisolated static let defaultStyle: Style = .thumbnail
@@ -17,6 +17,9 @@ import ShotzUI
 
     /// Produces the file to drag (rendered at full resolution).
     var makeFile: (() -> URL?)?
+    var cardSize: CardSize = .large
+    var onDragBegan: (() -> Void)?
+    var onDragEnded: ((NSDragOperation) -> Void)?
     let tile = ShotzTileButton(image: NSImage(size: DragHandleView.thumbSize), size: DragHandleView.thumbSize, label: String(localized: "Drag image"))
     let button = ShotzButton(icon: .dragHandle, role: .quiet, size: EditorControls.actionSize)
     var style: Style = DragHandleView.defaultStyle {
@@ -57,7 +60,7 @@ import ShotzUI
         }
         tile.isHidden = style != .thumbnail
         button.isHidden = style != .icon
-        setShotzToolTip(String(localized: "Drag to another app"))
+        setShotzToolTip(String(localized: "Drag the edited image to a folder or app"))
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
         setAccessibilityLabel(String(localized: "Drag image"))
@@ -112,23 +115,35 @@ import ShotzUI
         guard d >= 3 else { return }
         mouseDownEvent = nil
         pressing = false
-        startDrag(with: down, from: self)
+        startDrag(with: event, from: self)
     }
 
     /// Starts a file drag (also used by the title-bar proxy icon).
     func startDrag(with event: NSEvent, from view: NSView) {
         guard let url = makeFile?() else { return }
-        let item = NSDraggingItem(pasteboardWriter: url as NSURL)
+        let item = NSDraggingItem(pasteboardWriter: DragFileWriter(fileURL: url))
         let preview = NSImage(contentsOf: url) ?? NSImage()
-        let aspect = preview.size.height > 0 ? preview.size.width / preview.size.height : 1
-        let w: CGFloat = 120, h = w / max(aspect, 0.1)
+        let fit = min(cardSize.width / max(preview.size.width, 1), cardSize.height / max(preview.size.height, 1))
+        let w = preview.size.width * fit, h = preview.size.height * fit
         let p = view.convert(event.locationInWindow, from: nil)
         item.setDraggingFrame(NSRect(x: p.x - w / 2, y: p.y - h / 2, width: w, height: h), contents: preview)
-        view.beginDraggingSession(with: [item], event: event, source: self)
+        let session = view.beginDraggingSession(with: [item], event: event, source: self)
+        session.animatesToStartingPositionsOnCancelOrFail = true
+        session.draggingFormation = .none
     }
 
+    func draggingSession(_ session: NSDraggingSession, willBeginAt screenPoint: NSPoint) {
+        onDragBegan?()
+    }
+
+    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        onDragEnded?(operation)
+    }
+
+    nonisolated func ignoreModifierKeys(for session: NSDraggingSession) -> Bool { true }
+
     nonisolated func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
-        context == .outsideApplication ? .copy : []
+        .copy
     }
 }
 

@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 /// responder chain (canvas → window → controller).
 extension EditorWindowController: EditorCommands, NSMenuItemValidation {
     private func finishEditing() {
+        model.endCounterValueEditing(commit: true)
         if canvas.text.isEditingText { canvas.text.endEditing() }
         if store.isInteractive { store.commitInteractiveChange() }
     }
@@ -28,6 +29,10 @@ extension EditorWindowController: EditorCommands, NSMenuItemValidation {
     }
 
     @objc func saveImage(_ sender: Any?) {
+        if env.isExternalFile {
+            showSavePanel(closeAfterSave: env.settings.editorCloseAfterSave)
+            return
+        }
         finishEditing()
         let doc = exportDocument, name = documentTitle
         Task {
@@ -40,15 +45,48 @@ extension EditorWindowController: EditorCommands, NSMenuItemValidation {
     }
 
     @objc func saveImageAs(_ sender: Any?) {
+        showSavePanel(closeAfterSave: env.isExternalFile && env.settings.editorCloseAfterSave)
+    }
+
+    private func showSavePanel(closeAfterSave: Bool) {
         finishEditing()
-        guard let window else { return }
+        guard let window, !fileSaveInProgress else { return }
+        fileSaveInProgress = true
         let doc = exportDocument, name = documentTitle
         Task {
+            defer { fileSaveInProgress = false }
             do {
                 guard let url = try await exporterOut.saveAs(doc, name: name, window: window) else { return }
+                if env.isExternalFile {
+                    savedFileDocument = doc
+                    documentTitle = url.deletingPathExtension().lastPathComponent
+                    window.title = documentTitle
+                    window.representedURL = url
+                }
                 flash(String(localized: "Saved \(url.lastPathComponent)"))
+                if closeAfterSave && store.document == doc { window.close() }
             } catch { present(error) }
         }
+    }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard env.isExternalFile else { return true }
+        guard !fileSaveInProgress, sender.attachedSheet == nil else { return false }
+        finishEditing()
+        guard store.document != savedFileDocument else { return true }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Save changes to “\(documentTitle)” before closing?")
+        alert.addButton(withTitle: String(localized: "Save…"))
+        alert.addButton(withTitle: String(localized: "Cancel")).keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: String(localized: "Discard Changes")).hasDestructiveAction = true
+        alert.beginSheetModal(for: sender) { [weak self] response in
+            switch response {
+            case .alertFirstButtonReturn: self?.showSavePanel(closeAfterSave: true)
+            case .alertThirdButtonReturn: sender.close()
+            default: break
+            }
+        }
+        return false
     }
 
     @objc func printImage(_ sender: Any?) {

@@ -25,7 +25,7 @@ import AppKit
 /// editor window routes key equivalents to this menu itself, and the toolbar's
 /// "More" button shows it.
 @MainActor enum EditorMenu {
-    static func build() -> NSMenu {
+    static func build(forFile: Bool = false) -> NSMenu {
         let menu = NSMenu(title: String(localized: "Editor"))
         func item(_ title: String, _ action: Selector, _ key: String, _ mods: NSEvent.ModifierFlags = .command) -> NSMenuItem {
             let i = NSMenuItem(title: title, action: action, keyEquivalent: key)
@@ -39,8 +39,9 @@ import AppKit
         }
 
         menu.addItem(item(String(localized: "Copy Image"), #selector(EditorCommands.copyImage(_:)), "c", [.command, .shift]))
-        menu.addItem(item(String(localized: "Save"), #selector(EditorCommands.saveImage(_:)), "s"))
-        menu.addItem(item(String(localized: "Save As…"), #selector(EditorCommands.saveImageAs(_:)), "s", [.command, .shift]))
+        menu.addItem(item(forFile ? String(localized: "Save As…") : String(localized: "Save"), #selector(EditorCommands.saveImage(_:)), "s"))
+        let saveAs = item(String(localized: "Save As…"), #selector(EditorCommands.saveImageAs(_:)), "s", [.command, .shift])
+        menu.addItem(forFile ? hidden(saveAs) : saveAs)
         menu.addItem(item(String(localized: "Print…"), #selector(EditorCommands.printImage(_:)), "p"))
         menu.addItem(.separator())
         menu.addItem(item(String(localized: "Add Capture from File…"), #selector(EditorCommands.openImageFile(_:)), "o"))

@@ -15,9 +15,10 @@ import ShotzUI
     /// Output pixels per point.
     var scaleFactor: Int { scaleControl.selectedIndex == 0 ? 1 : 2 }
 
-    init(format: ImageFormat, panel: NSSavePanel) {
+    init(format: ImageFormat, panel: NSSavePanel, scaleFactor: CGFloat = 2) {
         self.format = format
         self.panel = panel
+        scaleControl.select(scaleFactor <= 1 ? 0 : 1, animated: false)
         let formats = ImageFormat.allCases
         formatPopup = ShotzPopUpButton(items: formats.map { $0.rawValue.uppercased() }, selectedIndex: formats.firstIndex(of: format) ?? 0,
                                        size: EditorControls.actionSize)

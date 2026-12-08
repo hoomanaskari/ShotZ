@@ -15,6 +15,8 @@ import ShotzUI
     let openClipboard: () -> Void
     /// History's export path for a capture, read and written by Save (nil for images opened from files).
     var exportRecord: ExportRecord? = nil
+    var isExternalFile = false
+    var fileFormat: ImageFormat? = nil
 }
 
 /// One editor window per capture (SPEC §5.1, ARCHITECTURE §6).
@@ -23,7 +25,7 @@ import ShotzUI
     let model: EditorModel
     let env: EditorEnvironment
     let base: BaseImageProvider
-    let documentTitle: String
+    var documentTitle: String
     /// Where the editable document is persisted (nil for images opened from files).
     let documentURL: URL?
     /// What the coordinator needs when the window closes (SPEC §4.6).
@@ -34,9 +36,11 @@ import ShotzUI
         let displayID: UInt32?
         /// The app is quitting: save only, no hand-back.
         let isTerminating: Bool
+        let completedDrag: Bool
     }
 
     var onClose: ((CloseInfo) -> Void)?
+    var completedDrag = false
     var isTerminating = false
 
     let canvas: CanvasView
@@ -46,7 +50,9 @@ import ShotzUI
     let toolbarController: EditorToolbar
     let keyHandler: EditorKeyHandler
     let exporterOut: EditorExporter
-    let commandMenu = EditorMenu.build()
+    let commandMenu: NSMenu
+    var fileSaveInProgress = false
+    var savedFileDocument: AnnotationDocument?
     /// Zoom presets, opened from the action bar's zoom value.
     let zoomMenu = NSMenu(title: String(localized: "Zoom"))
     /// The pending render of the drag chip's preview.
@@ -73,9 +79,11 @@ import ShotzUI
         model = EditorModel(store: store, library: env.library, initialTool: env.library.lastTool)
         canvas = CanvasView(model: model, base: base, image: image)
         optionsBar = OptionsBarView(model: model)
-        toolbarController = EditorToolbar(model: model, commandMenu: commandMenu)
+        commandMenu = EditorMenu.build(forFile: env.isExternalFile)
+        toolbarController = EditorToolbar(model: model, commandMenu: commandMenu, forFile: env.isExternalFile)
+        if env.isExternalFile { savedFileDocument = store.document }
         keyHandler = EditorKeyHandler(model: model)
-        exporterOut = EditorExporter(exporter: env.exporter, settings: env.settings, base: base, record: env.exportRecord)
+        exporterOut = EditorExporter(exporter: env.exporter, settings: env.settings, base: base, record: env.exportRecord, isExternalFile: env.isExternalFile, fileFormat: env.fileFormat)
 
         let window = EditorWindow(
             contentRect: NSRect(origin: .zero, size: Self.initialContentSize(for: canvas.canvasLayout.extent, scale: store.document.scale)),
@@ -228,7 +236,7 @@ import ShotzUI
         persistNow()
         changeTask?.cancel()
         let screen = window?.screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
-        onClose?(CloseInfo(document: store.document, base: base, displayID: screen?.uint32Value, isTerminating: isTerminating))
+        onClose?(CloseInfo(document: store.document, base: base, displayID: screen?.uint32Value, isTerminating: isTerminating, completedDrag: completedDrag))
     }
 
     func windowDidBecomeKey(_ notification: Notification) {

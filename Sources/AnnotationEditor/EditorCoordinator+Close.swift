@@ -13,8 +13,9 @@ extension EditorCoordinator {
             let rendered = await Self.writeRendered(info.document, base: info.base, to: target)
             self?.log.notice("Editor closed for \(capture.displayName, privacy: .private): rendered \(rendered?.lastPathComponent ?? "none", privacy: .private)")
             // Reopened while rendering: the editor owns the capture again, no card (SPEC §4.6).
-            guard self?.isOpen(capture.id) == false else { return }
-            self?.delegate?.editor(didClose: capture, renderedImageURL: rendered, onDisplay: info.displayID)
+            guard let self, !self.isOpen(capture.id) else { return }
+            if info.completedDrag && self.settings.quickAccessRemoveAfterDrag { return }
+            self.delegate?.editor(didClose: capture, renderedImageURL: rendered, onDisplay: info.displayID)
         }
     }
 

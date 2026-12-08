@@ -146,7 +146,7 @@ extension EditorUITests {
         let window = try #require(c.window)
         window.toolbar?.items.forEach { _ in } // forces items to be created
         let bar = try #require(c.toolbarController.actionBar)
-        #expect(bar.done.role == .primary)
+        #expect(bar.done?.role == .primary)
         #expect(bar.copy.role == .secondary && bar.save.role == .secondary)
         #expect(bar.copy.intrinsicContentSize.width == bar.save.intrinsicContentSize.width)
         #expect(bar.more.role == .quiet && bar.drag.button.role == .quiet)

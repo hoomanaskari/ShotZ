@@ -6,6 +6,16 @@ import AppShell
     private var coordinator: AppCoordinator?
     private var termSource: DispatchSourceSignal?
 
+    private var pendingOpenURLs: [URL] = []
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let coordinator else {
+            pendingOpenURLs.append(contentsOf: urls)
+            return
+        }
+        for url in urls where url.isFileURL { coordinator.editor.openEditor(imageAt: url) }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Before anything reads settings or history: data from the pre-release
         // app.shotz.Shotz identity moves to com.pixelforty.shotz (not in test runs).
@@ -19,6 +29,8 @@ import AppShell
         let coordinator = AppCoordinator()
         self.coordinator = coordinator
         coordinator.start()
+        application(NSApp, open: pendingOpenURLs)
+        pendingOpenURLs.removeAll()
         installTermHandler()
     }
 
