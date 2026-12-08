@@ -3,6 +3,27 @@
     <channel>
         <title>ShotZ</title>
         <item>
+            <title>0.1.4</title>
+            <pubDate>Tue, 08 Dec 2026 11:37:38 -0500</pubDate>
+            <link>https://github.com/hoomanaskari/ShotZ</link>
+            <sparkle:version>5</sparkle:version>
+            <sparkle:shortVersionString>0.1.4</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[# ShotZ 0.1.4
+
+- Open a PNG, JPEG, or HEIC image from Finder with **Open With → ShotZ** to add arrows, text, and other annotations.
+- Choose **Save As…** or press **⌘S** in the file editor to open the macOS save dialog. Keep the current filename to replace the original, or choose a new name to save a copy. Closing a file with unsaved edits now asks what you want to do.
+- Use **Drag Image** at the bottom of the file editor to drop the annotated image into Finder or another app. The editor disappears as you drag. Cancel the drag to return to your edits.
+]]></description>
+            <enclosure url="https://github.com/hoomanaskari/ShotZ/releases/download/v0.1.4/ShotZ-0.1.4.zip" length="5650317" type="application/octet-stream" sparkle:edSignature="ovUWfCbbf4o0XKe/0IbNfRQTYJbZsDS5BPb+wQZE0pH/IWP/VuKDJuQ/tbiBr7AMwnBIDCXX7THyC8QdUMorAg=="/>
+            <sparkle:deltas>
+                <enclosure url="https://github.com/hoomanaskari/ShotZ/releases/download/v0.1.4/ShotZ5-4.delta" sparkle:deltaFrom="4" length="497658" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976432" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="S5U2bjM9Qz+35QP97lZxrWXEE9h3ZhsgOi0QWK6rrO0Vil+V6w2c9tmI1sjUCkszMntgjzkGoDhMUdFiP7FHBw=="/>
+                <enclosure url="https://github.com/hoomanaskari/ShotZ/releases/download/v0.1.4/ShotZ5-3.delta" sparkle:deltaFrom="3" length="573562" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976432" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="5HU80u5Xm5AEV0wGoqFWqoSdtB+XH7a+FzYgtVoHcdmJqBcEjSHPlJcp8UkKiXSH+IQCyZWIjsIriMfQLl8RCQ=="/>
+                <enclosure url="https://github.com/hoomanaskari/ShotZ/releases/download/v0.1.4/ShotZ5-2.delta" sparkle:deltaFrom="2" length="729118" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976432" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="dRtdyxyV1VNyRfmVPPfIaYJ1TxEYjiTSEDgsAeG5yojWSzO0T8JWVX7q1IcESVO1UHSA07XzQa4T4VNNzlxRDw=="/>
+                <enclosure url="https://github.com/hoomanaskari/ShotZ/releases/download/v0.1.4/ShotZ5-1.delta" sparkle:deltaFrom="1" length="2008546" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="976432" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="1g7TATWPHghMAN5yWRD6p4IMxm2zuVO30xTD4b+fLbIlSBK8Bhg97d4xXXOqAgmGPpae7fY72ZUEvzIgoOl4Aw=="/>
+            </sparkle:deltas>
+        </item>
+        <item>
             <title>0.1.3</title>
             <pubDate>Tue, 01 Dec 2026 09:48:02 -0500</pubDate>
             <link>https://github.com/hoomanaskari/ShotZ</link>
